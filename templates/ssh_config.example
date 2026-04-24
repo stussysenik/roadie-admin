@@ -1,0 +1,18 @@
+Host mac-build
+  HostName 100.x.y.z
+  User your-mac-user
+  ServerAliveInterval 30
+  ServerAliveCountMax 3
+
+Host road-thinkpad
+  HostName 100.a.b.c
+  User your-linux-user
+  ServerAliveInterval 30
+  ServerAliveCountMax 3
+
+Host mac-build-cloudflare
+  HostName mac-build.example.com
+  User your-mac-user
+  ProxyCommand cloudflared access ssh --hostname %h
+  ServerAliveInterval 30
+  ServerAliveCountMax 3

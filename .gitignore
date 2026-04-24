@@ -1,0 +1,7 @@
+_build/
+deps/
+tmp/
+var/
+roadie.json
+.elixir_ls/
+erl_crash.dump

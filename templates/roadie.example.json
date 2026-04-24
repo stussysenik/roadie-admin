@@ -1,0 +1,25 @@
+{
+  "sshOptions": [
+    "-o",
+    "BatchMode=yes",
+    "-o",
+    "StrictHostKeyChecking=accept-new"
+  ],
+  "builder": {
+    "sshTarget": "mac-build",
+    "projectPath": "~/src/my_flutter_app"
+  },
+  "android": {
+    "deviceIP": "192.168.43.12",
+    "adbPort": 42073,
+    "flutterTarget": "lib/main.dart",
+    "flutterFlavor": "dev"
+  },
+  "ios": {
+    "buildMode": "app",
+    "installer": {
+      "sshTarget": "road-thinkpad",
+      "artifactDestinationPath": "~/Desktop/Runner.app"
+    }
+  }
+}
