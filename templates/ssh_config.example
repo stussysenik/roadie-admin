@@ -4,6 +4,13 @@ Host mac-build
   ServerAliveInterval 30
   ServerAliveCountMax 3
 
+Host mac-self
+  HostName 127.0.0.1
+  User your-mac-user
+  StrictHostKeyChecking accept-new
+  ServerAliveInterval 30
+  ServerAliveCountMax 3
+
 Host road-thinkpad
   HostName 100.a.b.c
   User your-linux-user

@@ -1,6 +1,7 @@
 import Config
 
 config :roadie_admin, RoadieAdmin.Endpoint,
+  host: System.get_env("ROADIE_HOST") || "127.0.0.1",
   port: String.to_integer(System.get_env("PORT") || "4000")
 
 config :roadie_admin, :roadie_config_path, System.get_env("ROADIE_CONFIG") || "roadie.json"

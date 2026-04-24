@@ -12,6 +12,9 @@ That is error-prone in the exact situations where reliability matters most: trav
 - Persist run history to disk so transcripts survive restarts.
 - Support optional HTTP basic auth for safer exposure on a private network.
 - Keep configuration in a small JSON file and ship SSH/VS Code templates for Tailscale and Cloudflare-backed setups.
+- Add a macOS `launchd` install path so the dashboard can stay reachable without an open shell.
+- Add a Tailscale Serve helper so the dashboard can stay private to the tailnet while binding only to localhost.
+- Make iOS build transcripts readable by optionally piping build output through `xcbeautify`.
 
 ## Capabilities
 

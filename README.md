@@ -79,6 +79,64 @@ export ROADIE_ADMIN_PASSWORD='change-me'
 ROADIE_CONFIG=roadie.json mix run --no-halt
 ```
 
+If Roadie runs on the same Mac that does the builds, point `builder.sshTarget` at `mac-self` from [templates/ssh_config.example](templates/ssh_config.example). That keeps the planner honest: it still goes through SSH, but the builder target resolves back to the local Mac.
+
+## Keep It Always Reachable On The Mac
+
+Roadie does not need a terminal window left open forever. The safer setup is:
+
+- run the app on the Mac
+- keep it bound to `127.0.0.1`
+- install it as a user `launchd` agent
+- expose it privately over Tailscale Serve
+
+Install the service on the Mac:
+
+```bash
+cp templates/roadie.example.json roadie.json
+export ROADIE_ADMIN_USERNAME=roadie
+export ROADIE_ADMIN_PASSWORD='change-me'
+./scripts/install-macos-service.sh ./roadie.json 4000
+```
+
+That writes `~/Library/LaunchAgents/com.stussysenik.roadie-admin.plist`, restarts it under `launchd`, and logs to `var/roadie.stdout.log` and `var/roadie.stderr.log`.
+
+Remove the service later with:
+
+```bash
+./scripts/uninstall-macos-service.sh
+```
+
+## Access It Over Tailscale
+
+Roadie now binds to `127.0.0.1` by default. That is intentional: Tailscale Serve is safer when the backend only listens on localhost.
+
+On the Mac, publish the dashboard privately to the tailnet:
+
+```bash
+./scripts/configure-tailscale-serve.sh 4000
+```
+
+Then read the URL from:
+
+```bash
+tailscale serve status
+```
+
+From the ThinkPad, open the HTTPS Serve URL that command prints. This keeps Roadie private to the tailnet and avoids exposing the dashboard to the LAN by accident.
+
+If you deliberately want direct port access instead of Serve, set `ROADIE_HOST=0.0.0.0` before starting the app or installing the service. That is less safe and not the default recommendation.
+
+## Readable iOS Build Logs
+
+Roadie does not parse Xcode logs itself. It streams whatever the builder prints. For remote readability, install `xcbeautify` on the Mac:
+
+```bash
+brew install xcbeautify
+```
+
+Then keep `"logFormatter": "xcbeautify"` in `roadie.json`. The iOS build workflow will run the build through a `set -o pipefail` pipeline so the transcript stays readable without hiding failures.
+
 ## Two-Shell Test
 
 If you want the lowest-friction handoff between this machine and your ThinkPad, use the scripts:
@@ -133,11 +191,13 @@ The app reads a JSON file matching [templates/roadie.example.json](templates/roa
 - `builder.sshTarget`: SSH alias for the Mac or Linux build machine
 - `builder.projectPath`: remote app path used for Flutter or iOS builds
 - `android.deviceIP` and `android.adbPort`: wireless debugging endpoint reachable from the builder
+- `ios.logFormatter`: optional readable build pipeline such as `xcbeautify`
 - `ios.installer.sshTarget`: road machine with the iPhone physically attached
 - `sshOptions`: shared options passed into `ssh` and `scp`
 
 Optional environment variables:
 
+- `ROADIE_HOST`: bind host for the dashboard, defaults to `127.0.0.1`
 - `ROADIE_RUN_STORE`: path for the durable run history JSON file
 - `ROADIE_ADMIN_USERNAME`: dashboard basic-auth username
 - `ROADIE_ADMIN_PASSWORD`: dashboard basic-auth password

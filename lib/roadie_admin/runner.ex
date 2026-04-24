@@ -66,7 +66,7 @@ defmodule RoadieAdmin.Runner do
         ssh_options: ssh_options,
         command: command
       }) do
-    ["ssh" | ssh_options] ++ [ssh_target, "sh -lc #{RoadieAdmin.Planner.shell_quote(command)}"]
+    ["ssh" | ssh_options] ++ [ssh_target, "bash -lc #{RoadieAdmin.Planner.shell_quote(command)}"]
   end
 
   defp collect_output(port, on_chunk, chunks) do

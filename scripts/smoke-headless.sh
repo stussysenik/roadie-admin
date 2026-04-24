@@ -14,7 +14,7 @@ rm -f "$SERVER_LOG" "$COOKIE_JAR" "$RUN_STORE_PATH"
 
 cd "$ROOT_DIR"
 
-ROADIE_CONFIG="$CONFIG_PATH" ROADIE_RUN_STORE="$RUN_STORE_PATH" PORT="$PORT_VALUE" mix run --no-halt >"$SERVER_LOG" 2>&1 &
+ROADIE_CONFIG="$CONFIG_PATH" ROADIE_RUN_STORE="$RUN_STORE_PATH" ROADIE_HOST="127.0.0.1" PORT="$PORT_VALUE" mix run --no-halt >"$SERVER_LOG" 2>&1 &
 SERVER_PID=$!
 
 cleanup() {
@@ -32,6 +32,10 @@ for _ in $(seq 1 50); do
   fi
   sleep 0.2
 done
+
+if command -v lsof >/dev/null 2>&1; then
+  lsof -nP -iTCP:"$PORT_VALUE" -sTCP:LISTEN | grep -q "127.0.0.1:$PORT_VALUE"
+fi
 
 curl -fsS "$BASE_URL/" -o "$ROOT_DIR/tmp/headless-dashboard.html"
 grep -q "Roadie Admin" "$ROOT_DIR/tmp/headless-dashboard.html"

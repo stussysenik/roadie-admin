@@ -14,9 +14,18 @@ defmodule RoadieAdmin.Application do
 
   defp maybe_server do
     if Application.get_env(:roadie_admin, :start_server, true) do
-      [{Bandit, plug: RoadieAdmin.Router, port: endpoint_port()}]
+      [{Bandit, plug: RoadieAdmin.Router, ip: endpoint_ip(), port: endpoint_port()}]
     else
       []
+    end
+  end
+
+  defp endpoint_ip do
+    host = Application.fetch_env!(:roadie_admin, RoadieAdmin.Endpoint)[:host] || "127.0.0.1"
+
+    case :inet.parse_address(String.to_charlist(host)) do
+      {:ok, address} -> address
+      {:error, _reason} -> raise "invalid ROADIE_HOST: #{inspect(host)}"
     end
   end
 

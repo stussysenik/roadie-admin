@@ -19,6 +19,9 @@ That model works across both Tailscale and Cloudflare because the app only needs
 - Allow lightweight protection when the dashboard is reachable over a private network.
 - Keep command planning pure so the dangerous bits are reviewable and testable.
 - Support both Tailscale and Cloudflare-style transport through SSH aliases.
+- Keep the dashboard safe by binding to localhost by default and letting Tailscale Serve expose it privately.
+- Keep the Mac reachable after logout or shell exit through a user `launchd` agent.
+- Keep iOS error output readable enough to act on remotely.
 
 **Non-Goals:**
 
@@ -57,12 +60,21 @@ Android can provide a genuinely live remote-device loop via wireless debugging p
 
 The CLI supports iOS artifact build, copy, and install because that is the reliable path under travel conditions without depending on fragile USB-over-IP tooling.
 
+### 8. Prefer localhost plus Tailscale Serve over binding the dashboard broadly
+
+The dashboard is safer when it listens on `127.0.0.1` and Tailscale Serve terminates the HTTPS edge for tailnet users. That follows Tailscale's own guidance for identity-header-backed services and avoids exposing the app on the LAN by accident.
+
+### 9. Treat service persistence as part of the product, not terminal trivia
+
+If the operator has to keep one shell open forever, the tool is not reliable enough for travel. A tiny `launchd` install path is the right amount of operational machinery for the Mac-hosted builder model.
+
 ## Risks / Trade-offs
 
 - [Elixir runtime adds BEAM as a dependency] -> Accepted because the dashboard and supervision model are the main value of the tool.
 - [Persisting output to a file store is less scalable than a database] -> Accepted because the single-operator workflow does not justify more infrastructure.
 - [ADB pairing is still out of scope] -> The tool assumes the phone is already paired and focuses on connect/run/log workflows.
 - [iOS install depends on external tools] -> `doctor` checks the presence of `ideviceinstaller` on the installer host.
+- [Readable iOS logs depend on extra tooling] -> `doctor` checks `xcbeautify` only when the config requests it.
 
 ## Migration Plan
 

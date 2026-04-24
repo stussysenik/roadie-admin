@@ -17,6 +17,7 @@ defmodule RoadieAdmin.PlannerTest do
     },
     "ios" => %{
       "buildMode" => "app",
+      "logFormatter" => "xcbeautify",
       "installer" => %{
         "sshTarget" => "road-thinkpad",
         "artifactDestinationPath" => "~/Desktop/Runner.app"
@@ -35,6 +36,16 @@ defmodule RoadieAdmin.PlannerTest do
              "'flutter' 'run' '-d' '192.168.43.12:42073' '--target' 'lib/main.dart' '--flavor' 'dev'"
   end
 
+  test "doctor checks iOS readability tools when configured" do
+    {:ok, plan} = Planner.plan(:doctor, @config, %{})
+    [builder_step | _rest] = plan.steps
+
+    assert builder_step.command =~ "'command' '-v' 'adb'"
+    assert builder_step.command =~ "'command' '-v' 'flutter'"
+    assert builder_step.command =~ "'command' '-v' 'xcodebuild'"
+    assert builder_step.command =~ "'command' '-v' 'xcbeautify'"
+  end
+
   test "ios install copies artifact and installs remotely" do
     {:ok, plan} = Planner.plan(:ios_install, @config, %{})
     [copy_step, install_step] = plan.steps
@@ -50,5 +61,14 @@ defmodule RoadieAdmin.PlannerTest do
 
     assert install_step.ssh_target == "road-thinkpad"
     assert install_step.command == "'ideviceinstaller' '-i' '~/Desktop/Runner.app'"
+  end
+
+  test "ios build uses xcbeautify when configured" do
+    {:ok, plan} = Planner.plan(:ios_build, @config, %{})
+    [step] = plan.steps
+
+    assert step.command =~ "set -o pipefail"
+    assert step.command =~ "| xcbeautify"
+    assert step.command =~ "'flutter' 'build' 'ios' '--debug'"
   end
 end

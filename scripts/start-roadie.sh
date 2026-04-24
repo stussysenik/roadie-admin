@@ -11,5 +11,9 @@ if [[ ! -f "$CONFIG_PATH" ]]; then
 fi
 
 cd "$ROOT_DIR"
-mix deps.get
+
+if [[ ! -d "$ROOT_DIR/deps" || ! -d "$ROOT_DIR/_build" ]]; then
+  mix deps.get
+fi
+
 ROADIE_CONFIG="$CONFIG_PATH" PORT="$PORT_VALUE" mix run --no-halt

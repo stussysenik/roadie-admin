@@ -8,7 +8,7 @@ defmodule RoadieAdmin.Planner do
           "Check builder SSH access and adb",
           builder_target(config),
           ssh_options(config),
-          Enum.join([join(["command", "-v", "adb"]), join(["command", "-v", "flutter"])], " && ")
+          builder_checks(config)
         )
       ] ++ installer_check(config)
 
@@ -116,7 +116,7 @@ defmodule RoadieAdmin.Planner do
   end
 
   def plan(:ios_build, config, params) do
-    with {:ok, _ios} <- fetch(config, "ios"),
+    with {:ok, ios} <- fetch(config, "ios"),
          {:ok, project_path} <- require_project_path(config, "iOS builds") do
       mode = build_mode(config, params)
 
@@ -138,7 +138,7 @@ defmodule RoadieAdmin.Planner do
              Enum.join(
                [
                  "cd #{shell_quote(project_path)}",
-                 join(build_command),
+                 ios_build_command(build_command, ios),
                  join(["printf", "%s\\n", artifact_hint])
                ],
                " && "
@@ -207,7 +207,8 @@ defmodule RoadieAdmin.Planner do
     do: "Run Flutter on the builder and stream the session back into the console."
 
   def workflow_summary(:ios_build),
-    do: "Build the iOS artifact on the Mac without depending on ThinkPad hardware."
+    do:
+      "Build the iOS artifact on the Mac and stream readable Xcode output back into the run log."
 
   def workflow_summary(:ios_install),
     do: "Copy the built artifact across hosts and install it on the attached iPhone."
@@ -258,6 +259,22 @@ defmodule RoadieAdmin.Planner do
   defp ssh_options(config), do: config["sshOptions"] || []
   defp project_path(config), do: get_in(config, ["builder", "projectPath"])
 
+  defp builder_checks(config) do
+    (["adb", "flutter"] ++ maybe_ios_checks(config))
+    |> Enum.map(&join(["command", "-v", &1]))
+    |> Enum.join(" && ")
+  end
+
+  defp maybe_ios_checks(config) do
+    case config["ios"] do
+      nil -> []
+      ios -> ["xcodebuild"] ++ maybe_ios_formatter_check(ios)
+    end
+  end
+
+  defp maybe_ios_formatter_check(%{"logFormatter" => "xcbeautify"}), do: ["xcbeautify"]
+  defp maybe_ios_formatter_check(_ios), do: []
+
   defp require_project_path(config, capability) do
     case project_path(config) do
       nil -> {:error, "builder.projectPath is required for #{capability}"}
@@ -286,6 +303,12 @@ defmodule RoadieAdmin.Planner do
   defp build_mode(config, params) do
     params["ios_mode"] || get_in(config, ["ios", "buildMode"]) || "app"
   end
+
+  defp ios_build_command(build_command, %{"logFormatter" => "xcbeautify"}) do
+    "set -o pipefail && #{join(build_command)} 2>&1 | xcbeautify"
+  end
+
+  defp ios_build_command(build_command, _ios), do: join(build_command)
 
   defp artifact_source_path(project_path, mode) do
     case mode do

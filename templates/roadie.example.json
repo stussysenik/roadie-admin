@@ -17,6 +17,7 @@
   },
   "ios": {
     "buildMode": "app",
+    "logFormatter": "xcbeautify",
     "installer": {
       "sshTarget": "road-thinkpad",
       "artifactDestinationPath": "~/Desktop/Runner.app"
